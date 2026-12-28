@@ -6,7 +6,12 @@ use bd_monitor::{
     terminate::TerminatePlan,
 };
 use gpui::{AppContext, Context, Entity, UniformListScrollHandle, Window};
-use std::{cmp::Ordering, collections::VecDeque, path::PathBuf, time::Duration};
+use std::{
+    cmp::Ordering,
+    collections::{BTreeMap, VecDeque},
+    path::PathBuf,
+    time::Duration,
+};
 
 const HISTORY: usize = 60;
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -26,6 +31,7 @@ enum ProcessSort {
 pub struct Monitor {
     sample: Option<Sample>,
     cpu_history: VecDeque<Option<f64>>,
+    core_history: BTreeMap<String, VecDeque<Option<f64>>>,
     memory_history: VecDeque<Option<f64>>,
     gpu_history: VecDeque<Option<f64>>,
     page: Page,
@@ -87,6 +93,7 @@ impl Monitor {
         let mut view = Self {
             sample: None,
             cpu_history: VecDeque::new(),
+            core_history: BTreeMap::new(),
             memory_history: VecDeque::new(),
             gpu_history: VecDeque::new(),
             page: Page::Overview,
@@ -108,6 +115,9 @@ impl Monitor {
                 push(&mut view.cpu_history, Some((i * 13 % 71) as f64));
                 push(&mut view.memory_history, Some(28. + (i % 7) as f64));
                 push(&mut view.gpu_history, Some((i * 7 % 51) as f64));
+                for (index, history) in view.core_history.values_mut().enumerate() {
+                    push(history, Some(((i * 7 + index * 13) % 100) as f64));
+                }
             }
         } else {
             cx.spawn(async move |weak, cx| {
@@ -160,6 +170,11 @@ impl Monitor {
             .and_then(|g| g.iter().max_by_key(|g| g.vram_total_bytes))
             .and_then(|g| g.busy_percent)
             .map(|n| n as f64);
+        self.core_history
+            .retain(|name, _| sample.cpu.iter().any(|(n, _)| n == name));
+        for (name, value) in sample.cpu.iter().filter(|(n, _)| n != "cpu").take(512) {
+            push(self.core_history.entry(name.clone()).or_default(), *value);
+        }
         push(&mut self.cpu_history, cpu);
         push(&mut self.memory_history, memory);
         push(&mut self.gpu_history, gpu);

@@ -36,8 +36,43 @@ fn muted(value: impl Into<SharedString>) -> Div {
         .text_color(color(Role::Muted))
         .child(value.into())
 }
+fn chart(pts: Vec<Option<f64>>, role: Role, height: f32) -> impl IntoElement {
+    canvas(
+        |_, _, _| (),
+        move |bounds, _, window, _| {
+            window.paint_quad(gpui::fill(bounds, color(Role::Raised)));
+            for ratio in [0.25f32, 0.5, 0.75] {
+                let p = bounds.origin + point(px(0.), bounds.size.height * ratio);
+                window.paint_quad(gpui::fill(
+                    Bounds::new(p, size(bounds.size.width, px(1.))),
+                    color(Role::Border),
+                ));
+            }
+            let mut previous = None;
+            for (i, v) in pts.iter().enumerate() {
+                let Some(v) = v else {
+                    previous = None;
+                    continue;
+                };
+                let x = ((60usize.saturating_sub(pts.len()) + i) as f32 / 59.) * bounds.size.width;
+                let y = (1.0 - ((*v / 100.).clamp(0., 1.) as f32)) * bounds.size.height;
+                let p = bounds.origin + point(x, y);
+                if let Some(last) = previous {
+                    let mut path = PathBuilder::stroke(px(if height < 30. { 1.25 } else { 2. }));
+                    path.move_to(last);
+                    path.line_to(p);
+                    if let Ok(built) = path.build() {
+                        window.paint_path(built, color(role));
+                    }
+                }
+                previous = Some(p)
+            }
+        },
+    )
+    .w_full()
+    .h(px(height))
+}
 fn metric(title: &str, value: String, history: &VecDeque<Option<f64>>, role: Role) -> Div {
-    let pts: Vec<_> = history.iter().copied().collect();
     card()
         .p_3()
         .flex_1()
@@ -53,43 +88,7 @@ fn metric(title: &str, value: String, history: &VecDeque<Option<f64>>, role: Rol
                         .child(value),
                 ),
         )
-        .child(
-            canvas(
-                |_, _, _| (),
-                move |bounds, _, window, _| {
-                    window.paint_quad(gpui::fill(bounds, color(Role::Raised)));
-                    for ratio in [0.25f32, 0.5, 0.75] {
-                        let p = bounds.origin + point(px(0.), bounds.size.height * ratio);
-                        window.paint_quad(gpui::fill(
-                            Bounds::new(p, size(bounds.size.width, px(1.))),
-                            color(Role::Border),
-                        ));
-                    }
-                    let mut previous = None;
-                    for (i, v) in pts.iter().enumerate() {
-                        let Some(v) = v else {
-                            previous = None;
-                            continue;
-                        };
-                        let x = ((60usize.saturating_sub(pts.len()) + i) as f32 / 59.)
-                            * bounds.size.width;
-                        let y = (1.0 - ((*v / 100.).clamp(0., 1.) as f32)) * bounds.size.height;
-                        let p = bounds.origin + point(x, y);
-                        if let Some(last) = previous {
-                            let mut path = PathBuilder::stroke(px(2.));
-                            path.move_to(last);
-                            path.line_to(p);
-                            if let Ok(built) = path.build() {
-                                window.paint_path(built, color(role));
-                            }
-                        }
-                        previous = Some(p)
-                    }
-                },
-            )
-            .w_full()
-            .h(px(76.)),
-        )
+        .child(chart(history.iter().copied().collect(), role, 76.))
         .child(muted("Last 60 samples · 0–100%"))
 }
 impl Monitor {
@@ -146,7 +145,7 @@ impl Monitor {
                 )
             })
     }
-    fn overview(&self) -> Div {
+    fn overview(&self, wide: bool) -> Div {
         let Some(s) = &self.sample else {
             return col().child("Collecting first sample…");
         };
@@ -161,23 +160,27 @@ impl Monitor {
             .map(|n| n as f64);
         let mut cores = col().gap_2();
         let visible: Vec<_> = s.cpu.iter().filter(|(n, _)| n != "cpu").collect();
-        for chunk in visible.chunks(4) {
+        for chunk in visible.chunks(if wide { 4 } else { 2 }) {
             let mut line = row().gap_2();
             for (name, v) in chunk {
                 line = line.child(
                     card()
                         .p_2()
                         .flex_1()
-                        .min_w(px(100.))
+                        .min_w(px(68.))
                         .child(
                             row()
                                 .justify_between()
                                 .child(muted(name.clone()))
                                 .child(pct(*v)),
                         )
-                        .child(progress_bar(
-                            v.map_or(0., |n| n as f32 / 100.),
+                        .child(chart(
+                            self.core_history
+                                .get(name)
+                                .map(|h| h.iter().copied().collect())
+                                .unwrap_or_default(),
                             Role::Accent,
+                            19.,
                         )),
                 );
             }
@@ -243,26 +246,10 @@ impl Monitor {
             cards = cards.child(muted("GPU readings unavailable"))
         }
         let mem = s.hardware.memory.as_ref();
-        col()
-            .gap_3()
-            .child(
-                row()
-                    .gap_2()
-                    .flex_wrap()
-                    .child(metric("CPU", pct(cpu), &self.cpu_history, Role::Accent))
-                    .child(metric(
-                        "Memory",
-                        pct(memory),
-                        &self.memory_history,
-                        Role::Series2,
-                    ))
-                    .child(metric(
-                        "Primary GPU (largest reported VRAM)",
-                        pct(gpu),
-                        &self.gpu_history,
-                        Role::Series3,
-                    )),
-            )
+        let cpu_panel = col()
+            .gap_2()
+            .flex_1()
+            .min_w(px(0.))
             .child(
                 row()
                     .justify_between()
@@ -275,7 +262,13 @@ impl Monitor {
                     ))
                     .child(muted(format!("{} logical cores", visible.len()))),
             )
-            .child(cores)
+            .child(cores);
+        let hardware = col()
+            .gap_2()
+            .flex_1()
+            .min_w(px(0.))
+            .child(section_label("Graphics"))
+            .child(cards)
             .child(section_label("Memory capacity"))
             .child(
                 card()
@@ -305,9 +298,33 @@ impl Monitor {
                                     .map_or("—".into(), bytes)
                             )),
                     ),
+            );
+        let panels = if wide {
+            row().items_start().gap_3().child(cpu_panel).child(hardware)
+        } else {
+            col().gap_3().child(hardware).child(cpu_panel)
+        };
+        col()
+            .gap_3()
+            .child(
+                row()
+                    .gap_2()
+                    .flex_wrap()
+                    .child(metric("CPU", pct(cpu), &self.cpu_history, Role::Accent))
+                    .child(metric(
+                        "Memory",
+                        pct(memory),
+                        &self.memory_history,
+                        Role::Series2,
+                    ))
+                    .child(metric(
+                        "Primary GPU",
+                        pct(gpu),
+                        &self.gpu_history,
+                        Role::Series3,
+                    )),
             )
-            .child(section_label("Graphics"))
-            .child(cards)
+            .child(panels)
     }
     fn processes(&self, cx: &mut Context<Self>) -> Div {
         let host = cx.entity();
@@ -587,7 +604,7 @@ impl gpui::Render for Monitor {
                 .id("overview-scroll")
                 .size_full()
                 .overflow_y_scroll()
-                .child(self.overview())
+                .child(self.overview(w.viewport_size().width >= px(980.)))
                 .into_any_element(),
             Page::Processes => self.processes(cx).into_any_element(),
             Page::Io => div()

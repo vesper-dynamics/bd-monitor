@@ -15,7 +15,7 @@ The [Baby Dragon checkout map](https://github.com/vesper-dynamics/baby-dragon)
 provides the sibling dependencies. This app reuses bd-fetch, bd-process,
 bd-search and bd-gui rather than implementing separate foundations.
 
-- Overview: CPU, memory and primary GPU histories; per-core utilization;
+- Overview: CPU, memory and primary GPU histories; per-core utilization histories;
   GPU utilization, VRAM, edge/hotspot/memory temperature; memory and swap.
 - Processes: sortable CPU/RSS/PID/name, parent and thread count, fuzzy search
   and tree mode. Process CPU percentage is relative to one logical CPU.
