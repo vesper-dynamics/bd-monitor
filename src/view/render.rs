@@ -533,7 +533,7 @@ impl Monitor {
         let id = self
             .termination
             .as_ref()
-            .map(|p| format!("{} · PID {}", p.identity.name, p.identity.pid))
+            .map(|p| format!("{} · PID {}", p.identity().name, p.identity().pid))
             .unwrap_or_default();
         self.modal.dialog("Terminate process?",480.,col().gap_3().child(id)
             .child("Request SIGTERM for this exact process? Unsaved work may be lost. No forced kill or PID reuse fallback.")

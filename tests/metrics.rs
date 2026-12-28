@@ -141,6 +141,8 @@ fn pidfd_terminates_only_our_explicit_synthetic_child() -> Result<(), Box<dyn st
     wrong.start_ticks += 1;
     assert!(TerminatePlan::prepare(&wrong).is_err());
     let plan = TerminatePlan::prepare(&id)?;
+    assert_eq!(plan.identity().pid, id.pid);
+    assert_eq!(plan.identity().start_ticks, id.start_ticks);
     assert!(child.0.try_wait()?.is_none()); // preparing has no effect.
     plan.apply()?;
     let status = child.0.wait()?;

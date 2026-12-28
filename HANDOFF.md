@@ -1,5 +1,9 @@
 # Development checkpoint · 0.5.0-dev
 
+## 2026-12-28 · Audit tightening
+
+The reviewed pidfd termination identity is read-only after preparation, so the displayed target cannot be changed independently of the captured descriptor. The synthetic child check verifies the reviewed identity before explicit signaling.
+
 Final overview has a history graph for each sampled logical core, with GPU
 and memory cards alongside the CPU grid. All five tests, Clippy, docs,
 headless and repeated private nested rendering passed. Actual aggregate

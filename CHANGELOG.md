@@ -2,6 +2,8 @@
 
 ## 0.5.0-dev
 
+- Expose the reviewed pidfd target as a read-only identity.
+
 - Responsive overview with individual logical-core history charts and
   always-nearby GPU temperatures, VRAM and memory capacity.
 

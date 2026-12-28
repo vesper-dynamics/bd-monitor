@@ -6,13 +6,17 @@ use rustix::process::{
 };
 use std::{io, os::unix::fs::MetadataExt, path::Path};
 pub struct TerminatePlan {
-    pub identity: Identity,
+    identity: Identity,
     fd: rustix::fd::OwnedFd,
 }
 fn fail(msg: &str) -> io::Error {
     io::Error::other(msg)
 }
 impl TerminatePlan {
+    /// Read the exact identity bound to the pidfd; callers cannot replace it.
+    pub fn identity(&self) -> &Identity {
+        &self.identity
+    }
     pub fn prepare(observed: &Identity) -> io::Result<Self> {
         let pid = Pid::from_raw(i32::try_from(observed.pid).map_err(|_| fail("Invalid PID"))?)
             .ok_or_else(|| fail("Invalid PID"))?;
