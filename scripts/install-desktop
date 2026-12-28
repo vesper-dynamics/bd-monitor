@@ -1,0 +1,14 @@
+#!/bin/sh
+# Explicit staging prefix only; never modifies the running or installed desktop.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+[ "$#" -ge 1 ] && [ "$#" -le 2 ] || { echo "Usage: install-desktop ABSOLUTE_PREFIX [debug|release]" >&2; exit 2; }
+prefix=$1; profile=${2:-debug}
+case "$prefix" in /*) ;; *) echo "An absolute staging prefix is required" >&2; exit 2;; esac
+case "$profile" in debug|release) ;; *) exit 2;; esac
+target=${CARGO_TARGET_DIR:-"$root/target"}
+case "$target" in /*) ;; *) target="$root/$target";; esac
+test -x "$target/$profile/bd-monitor"
+install -Dm755 "$target/$profile/bd-monitor" "$prefix/bin/bd-monitor"
+install -Dm644 "$root/assets/org.babydragon.monitor.desktop" "$prefix/share/applications/org.babydragon.monitor.desktop"
+install -Dm644 "$root/assets/icons/hicolor/scalable/apps/org.babydragon.monitor.svg" "$prefix/share/icons/hicolor/scalable/apps/org.babydragon.monitor.svg"

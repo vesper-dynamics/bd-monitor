@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+<title id="title">bd-monitor: system resource graph</title>
+<rect x="3" y="3" width="90" height="90" rx="20" fill="#171321" stroke="#342942" stroke-width="2"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<rect x="18" y="23" width="60" height="50" rx="7" stroke="#bd9bf4" stroke-width="3"/>
+<path d="M26 56H36L43 40L50 62L57 48H70" stroke="#f4f0fc" stroke-width="4"/>
+<path d="M26 33H70" stroke="#bd9bf4" stroke-width="3"/>
+</g>
+</svg>

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Write only synthetic data into an explicitly selected, empty test folder.
+set -eu
+root=$1
+mkdir -p "$root/proc" "$root/sys/class/drm/card0/device/hwmon/hwmon0" "$root/usr/share/hwdata"
+printf 'processor: 0\nmodel name: Fixture Ryzen\nphysical id: 0\ncore id: 0\n' > "$root/proc/cpuinfo"
+printf 'MemTotal: 67108864 kB\nMemAvailable: 50331648 kB\nSwapTotal: 8388608 kB\nSwapFree: 7340032 kB\n' > "$root/proc/meminfo"
+gpu="$root/sys/class/drm/card0/device"
+printf '0x1002\n' > "$gpu/vendor"; printf '0x744c\n' > "$gpu/device"
+printf '25769803776\n' > "$gpu/mem_info_vram_total"; printf '4294967296\n' > "$gpu/mem_info_vram_used"
+printf '38\n' > "$gpu/gpu_busy_percent"
+printf 'edge\n' > "$gpu/hwmon/hwmon0/temp1_label"; printf '42000\n' > "$gpu/hwmon/hwmon0/temp1_input"
+printf 'junction\n' > "$gpu/hwmon/hwmon0/temp2_label"; printf '56000\n' > "$gpu/hwmon/hwmon0/temp2_input"
+printf 'mem\n' > "$gpu/hwmon/hwmon0/temp3_label"; printf '65000\n' > "$gpu/hwmon/hwmon0/temp3_input"
+printf '1002  Fixture AMD\n\t744c  Fixture Radeon GPU\n' >"$root/usr/share/hwdata/pci.ids"
+ln -s ../../drivers/amdgpu "$gpu/driver"

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Baby Dragon Monitor
+GenericName=System Monitor
+Comment=View live CPU, memory, graphics and process activity
+Exec=bd-monitor
+TryExec=bd-monitor
+Icon=org.babydragon.monitor
+Terminal=false
+Categories=System;Monitor;
+StartupWMClass=org.babydragon.monitor
+Keywords=CPU;GPU;RAM;processes;performance;
