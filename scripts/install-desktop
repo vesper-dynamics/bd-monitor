@@ -12,3 +12,8 @@ test -x "$target/$profile/bd-monitor"
 install -Dm755 "$target/$profile/bd-monitor" "$prefix/bin/bd-monitor"
 install -Dm644 "$root/assets/org.babydragon.monitor.desktop" "$prefix/share/applications/org.babydragon.monitor.desktop"
 install -Dm644 "$root/assets/icons/hicolor/scalable/apps/org.babydragon.monitor.svg" "$prefix/share/icons/hicolor/scalable/apps/org.babydragon.monitor.svg"
+for icon in "$root"/assets/icons/hicolor/*/apps/org.babydragon.monitor.png; do
+    [ -f "$icon" ] || continue
+    size=$(basename "$(dirname "$(dirname "$icon")")")
+    install -Dm644 "$icon" "$prefix/share/icons/hicolor/$size/apps/org.babydragon.monitor.png"
+done
