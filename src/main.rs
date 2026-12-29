@@ -67,7 +67,12 @@ fn main() {
             cx.quit();
             return;
         };
-        let opening = cx.open_window(spec.options(cx, None), move |w, cx| {
+        let mut options = spec.options(cx, None);
+        #[cfg(target_os = "linux")]
+        {
+            options.window_background = gpui::WindowBackgroundAppearance::Transparent;
+        }
+        let opening = cx.open_window(options, move |w, cx| {
             w.set_window_title("Baby Dragon Monitor");
             cx.new(|cx| view::Monitor::new(fixture, cx))
         });

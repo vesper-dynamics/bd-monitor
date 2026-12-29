@@ -2,7 +2,7 @@
 use super::{Monitor, Page, ProcessSort, memory_percent};
 use bd_gui::{
     ActionAvailability, ButtonVariant, Icon, Role, action_button, card, col, color, divider_h,
-    drag_spacer, icon_button, icon_view, keyboard_group, progress_bar, resize_grips, row,
+    drag_spacer, header_window_buttons, icon_view, keyboard_group, progress_bar, resize_grips, row,
     section_label, titlebar_shell,
 };
 use gpui::{
@@ -40,12 +40,12 @@ fn chart(pts: Vec<Option<f64>>, role: Role, height: f32) -> impl IntoElement {
     canvas(
         |_, _, _| (),
         move |bounds, _, window, _| {
-            window.paint_quad(gpui::fill(bounds, color(Role::Raised)));
+            window.paint_quad(gpui::fill(bounds, color(Role::Raised).opacity(0.55)));
             for ratio in [0.25f32, 0.5, 0.75] {
                 let p = bounds.origin + point(px(0.), bounds.size.height * ratio);
                 window.paint_quad(gpui::fill(
                     Bounds::new(p, size(bounds.size.width, px(1.))),
-                    color(Role::Border),
+                    color(Role::Border).opacity(0.45),
                 ));
             }
             let mut previous = None;
@@ -89,19 +89,18 @@ fn metric(title: &str, value: String, history: &VecDeque<Option<f64>>, role: Rol
                 ),
         )
         .child(chart(history.iter().copied().collect(), role, 76.))
-        .child(muted("Last 60 samples · 0–100%"))
 }
 impl Monitor {
-    fn chrome(&self, w: &Window) -> Div {
+    fn chrome(&self, w: &Window, cx: &mut Context<Self>, compact: bool) -> Div {
         let client = matches!(w.window_decorations(), gpui::Decorations::Client { .. });
-        let controls = w.window_controls();
-        let maximized = w.is_maximized();
         let brand = row()
             .gap_2()
             .h_full()
-            .px_2()
+            .px_1()
             .child(icon_view(Icon::Settings, 18., Role::Accent))
-            .child("Baby Dragon Monitor")
+            .when(w.viewport_size().width >= px(790.) || compact, |d| {
+                d.child("Monitor")
+            })
             .when(client, |d| {
                 d.on_mouse_down(gpui::MouseButton::Left, |e, w, _| {
                     if e.click_count == 2 {
@@ -116,34 +115,46 @@ impl Monitor {
             });
         titlebar_shell()
             .child(brand)
+            .when(!compact, |d| d.child(self.tabs(cx)))
             .child(drag_spacer(client))
-            .when(client, |d| {
-                d.when(controls.minimize, |d| {
-                    d.child(
-                        icon_button("min", Icon::Minimize, "Minimize", false)
-                            .on_click(|_, w, _| w.minimize_window()),
-                    )
-                })
-                .when(controls.maximize, |d| {
-                    d.child(
-                        icon_button(
-                            "max",
-                            if maximized {
-                                Icon::Restore
-                            } else {
-                                Icon::Maximize
-                            },
-                            "Maximize or restore",
-                            false,
-                        )
-                        .on_click(|_, w, _| w.zoom_window()),
-                    )
-                })
-                .child(
-                    icon_button("close", Icon::Close, "Close", false)
-                        .on_click(|_, w, _| w.remove_window()),
-                )
+            .when(self.fixture || self.paused, |d| {
+                d.child(muted(if self.fixture { "Fixture" } else { "Paused" }))
             })
+            .when(!self.fixture, |d| {
+                d.child(action_button(
+                    "pause",
+                    if self.paused { "Resume" } else { "Pause" },
+                    if self.paused {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Ghost
+                    },
+                    ActionAvailability::Ready,
+                    cx.listener(|v, _, _, cx| {
+                        v.paused = !v.paused;
+                        cx.notify()
+                    }),
+                ))
+            })
+            .child(header_window_buttons(w, |_, w, _| w.remove_window()))
+    }
+    fn tabs(&self, cx: &mut Context<Self>) -> Div {
+        let mut tabs = row().gap_1();
+        for (name, id, p) in [
+            ("Overview", "overview", Page::Overview),
+            ("Processes", "processes", Page::Processes),
+            ("Disk & Network", "io", Page::Io),
+        ] {
+            tabs = tabs.child(
+                bd_gui::button(id, name, self.page == p)
+                    .aria_selected(self.page == p)
+                    .on_click(cx.listener(move |v, _, _, cx| {
+                        v.page = p;
+                        cx.notify()
+                    })),
+            );
+        }
+        tabs
     }
     fn overview(&self, wide: bool) -> Div {
         let Some(s) = &self.sample else {
@@ -164,7 +175,9 @@ impl Monitor {
             let mut line = row().gap_2();
             for (name, v) in chunk {
                 line = line.child(
-                    card()
+                    div()
+                        .rounded_lg()
+                        .bg(color(Role::Panel))
                         .p_2()
                         .flex_1()
                         .min_w(px(68.))
@@ -324,6 +337,7 @@ impl Monitor {
                         Role::Series3,
                     )),
             )
+            .child(muted("Last 60 samples · 0–100%"))
             .child(panels)
     }
     fn processes(&self, cx: &mut Context<Self>) -> Div {
@@ -412,7 +426,7 @@ impl Monitor {
                         if self.sort == ProcessSort::Tree {
                             ButtonVariant::Primary
                         } else {
-                            ButtonVariant::Secondary
+                            ButtonVariant::Ghost
                         },
                         ActionAvailability::Ready,
                         cx.listener(|v, _, _, cx| {
@@ -426,17 +440,15 @@ impl Monitor {
                             )
                         }),
                     ))
-                    .child(action_button(
-                        "term",
-                        "Terminate…",
-                        ButtonVariant::Secondary,
-                        if !self.fixture && self.selected.is_some() {
-                            ActionAvailability::Ready
-                        } else {
-                            ActionAvailability::Disabled
-                        },
-                        cx.listener(|v, _, w, cx| v.request_terminate(w, cx)),
-                    )),
+                    .when(self.selected.is_some() && !self.fixture, |d| {
+                        d.child(action_button(
+                            "term",
+                            "Terminate…",
+                            ButtonVariant::Danger,
+                            ActionAvailability::Ready,
+                            cx.listener(|v, _, w, cx| v.request_terminate(w, cx)),
+                        ))
+                    }),
             )
             .when_some(self.error.as_ref(), |d, e| {
                 d.child(bd_gui::banner(e.clone(), Role::Error))
@@ -555,50 +567,7 @@ impl gpui::Render for Monitor {
                 .into_any_element();
         }
         let page = self.page;
-        let mut tabs = row().gap_2().p_2().bg(color(Role::Panel));
-        for (name, id, p) in [
-            ("Overview", "overview", Page::Overview),
-            ("Processes", "processes", Page::Processes),
-            ("Disk & Network", "io", Page::Io),
-        ] {
-            tabs = tabs.child(
-                bd_gui::button_variant(
-                    id,
-                    name,
-                    if page == p {
-                        ButtonVariant::Primary
-                    } else {
-                        ButtonVariant::Secondary
-                    },
-                )
-                .on_click(cx.listener(move |v, _, _, cx| {
-                    v.page = p;
-                    cx.notify()
-                })),
-            );
-        }
-        tabs = tabs
-            .child(div().flex_1())
-            .child(muted(if self.fixture {
-                "Synthetic fixture"
-            } else {
-                if self.paused {
-                    "Paused"
-                } else {
-                    "Live · 1 second"
-                }
-            }))
-            .child(
-                bd_gui::button_variant(
-                    "pause",
-                    if self.paused { "Resume" } else { "Pause" },
-                    ButtonVariant::Secondary,
-                )
-                .on_click(cx.listener(|v, _, _, cx| {
-                    v.paused = !v.paused;
-                    cx.notify()
-                })),
-            );
+        let compact = w.viewport_size().width < px(700.);
         let body = match page {
             Page::Overview => div()
                 .id("overview-scroll")
@@ -615,27 +584,26 @@ impl gpui::Render for Monitor {
                 .into_any_element(),
         };
         keyboard_group(div().relative())
+            .when(
+                matches!(w.window_decorations(), gpui::Decorations::Client { .. })
+                    && !w.is_maximized()
+                    && !w.is_fullscreen(),
+                |d| d.rounded_xl().overflow_hidden(),
+            )
             .size_full()
             .flex()
             .flex_col()
             .bg(bd_gui::canvas_bg())
             .text_color(color(Role::Body))
-            .child(self.chrome(w))
-            .child(tabs)
-            .child(divider_h())
+            .child(self.chrome(w, cx, compact))
+            .when(compact, |d| {
+                d.child(self.tabs(cx).px_2()).child(divider_h())
+            })
             .child(div().flex_1().min_h(px(0.)).p_3().child(body))
-            .child(divider_h())
-            .child(
-                row()
-                    .px_3()
-                    .py_1()
-                    .child(div().flex_1().child(muted(if self.status.is_empty() {
-                        "Read-only sampling · deliberate process actions only".into()
-                    } else {
-                        self.status.clone()
-                    })))
-                    .child(muted("Baby Dragon")),
-            )
+            .when(!self.status.is_empty(), |d| {
+                d.child(divider_h())
+                    .child(row().px_3().py_1().child(muted(self.status.clone())))
+            })
             .children(resize_grips(w))
             .into_any_element()
     }

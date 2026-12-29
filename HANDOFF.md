@@ -15,3 +15,14 @@ targets, and real pidfd SIGTERM of one deliberately spawned test child
 (no user process). Formatting and Clippy passed, native isolated GPUI window
 mapped and synthetic screenshot rendered. Real physical input, long-running
 performance, non-AMD GPU support and varied filesystems remain to verify.
+
+## Content-first Monitor
+
+Overview, Processes, Disk & Network and explicit live Pause/Resume share the
+normal 42px draggable header; a compact fallback keeps navigation reachable.
+The overview has quieter core cards and one shared graph legend. The process
+termination action appears only for a selected row in the real monitor and
+keeps the original pidfd review. No repeated branding/footer unless a real
+action has status. Strict checks (five domain tests, headless fixture) and
+private native Overview render passed. Physical dragging and long-running
+sampling remain unverified.

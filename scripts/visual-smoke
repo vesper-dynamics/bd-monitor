@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 root="$PWD"
 target="$(realpath -m "${CARGO_TARGET_DIR:-target}")"
 if [[ "${1:-}" != --isolated ]]; then
-    cargo build --locked --bin bd-monitor --example private-capture
+    cargo build --locked --bin bd-monitor --example monitor-capture
     (cd ../bd-compositor && cargo build --locked)
     comp="$root/../bd-compositor/target/debug/bd-compositor"
     if [[ -n "${CARGO_TARGET_DIR:-}" ]]; then comp="$target/debug/bd-compositor"; fi
@@ -61,4 +61,4 @@ sleep .5
 WAYLAND_DISPLAY=bd-dragon-1 BD_MONITOR_CAPTURE=private "$CAPTURE" "$SCREENSHOT"
 kill -0 "$comp";kill -0 "$app"
 INNER
-env -i PATH=/usr/bin:/bin USER=fixture HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/run" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_DATA_HOME="$tmp/data" LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=offscreen TMPROOT="$tmp" APP="$target/debug/bd-monitor" COMP="$comp_binary" CAPTURE="$target/debug/examples/private-capture" SCREENSHOT="$root/target/visual-smoke.png" timeout -k 2s 30s "$root/../baby-dragon/scripts/private-bus" bash "$tmp/check.sh" || { cat "$tmp"/{host,comp,app}.log;exit 1; }
+env -i PATH=/usr/bin:/bin USER=fixture HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/run" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_DATA_HOME="$tmp/data" LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=offscreen TMPROOT="$tmp" APP="$target/debug/bd-monitor" COMP="$comp_binary" CAPTURE="$target/debug/examples/monitor-capture" SCREENSHOT="$root/target/visual-smoke.png" timeout -k 2s 30s "$root/../baby-dragon/scripts/private-bus" bash "$tmp/check.sh" || { cat "$tmp"/{host,comp,app}.log;exit 1; }
