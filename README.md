@@ -1,19 +1,27 @@
 # bd-monitor
 
-<img align="right" src="assets/repo-mark.svg" width="96" height="96" alt="Baby Dragon system monitor mark">
+<img align="right" src="assets/icons/hicolor/256x256/apps/org.babydragon.monitor.png" width="112" height="112" alt="Baby Dragon system monitor mark">
 
-**Native Baby Dragon system monitor** with live Linux resource observations,
-history graphs, per-logical-core CPU readings, AMD GPU temperature and VRAM,
-disk/network throughput, and searchable process tree.
+**A native Linux system monitor with clear live CPU, GPU, memory, disk, network and process views.**
+
+Part of [Baby Dragon](https://github.com/vesper-dynamics/baby-dragon), built in Rust using GPUI and shared suite components.
+
+**Status:** active development (0.5.0-dev). Read-only observation and reviewed process termination work; hardware coverage and performance validation continue.
+
+![Baby Dragon Monitor overview with CPU history, per-core graphs, GPU utilization and memory figures](assets/screenshots/main.png)
+
+*Actual application running in a private nested Wayland session, using synthetic system counters. None of the shown readings come from a personal computer.*
+
+## Try it
+
+Use the [Baby Dragon checkout map](https://github.com/vesper-dynamics/baby-dragon) for compatible sibling checkouts of bd-fetch, bd-process, bd-search, bd-gui and their dependencies. Build on Linux with the pinned Rust toolchain.
 
 ```sh
 cargo build --locked
 ./target/debug/bd-monitor
 ```
 
-The [Baby Dragon checkout map](https://github.com/vesper-dynamics/baby-dragon)
-provides the sibling dependencies. This app reuses bd-fetch, bd-process,
-bd-search and bd-gui rather than implementing separate foundations.
+## Features
 
 - Overview: CPU, memory and primary GPU histories; per-core utilization histories;
   GPU utilization, VRAM, edge/hotspot/memory temperature; memory and swap.
@@ -40,4 +48,4 @@ a private virtual Wayland session and **only synthetic fixture data**.
 and prints counts, not process names. Never install or launch against the
 host desktop implicitly.
 
-[Architecture](docs/architecture.md) · [Handoff](HANDOFF.md) · [Roadmap](ROADMAP.md)
+[Architecture](docs/architecture.md) · [Handoff](HANDOFF.md) · [Roadmap](ROADMAP.md) · [Repository mark](assets/repo-mark.svg)

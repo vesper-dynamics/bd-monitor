@@ -10,7 +10,7 @@ if [[ "${1:-}" != --isolated ]]; then
     comp="$root/../bd-compositor/target/debug/bd-compositor"
     if [[ -n "${CARGO_TARGET_DIR:-}" ]]; then comp="$target/debug/bd-compositor"; fi
     mkdir -p "$root/target"
-    exec unshare --user --map-root-user --mount --net --propagation private bash -c '
+    exec unshare --user --map-root-user --mount --net --pid --fork --mount-proc --propagation private bash -c '
       set -e
       mount -t tmpfs -o mode=1777,size=256M tmpfs /tmp
       mkdir -m1777 /tmp/.X11-unix
@@ -61,4 +61,4 @@ sleep .5
 WAYLAND_DISPLAY=bd-dragon-1 BD_MONITOR_CAPTURE=private "$CAPTURE" "$SCREENSHOT"
 kill -0 "$comp";kill -0 "$app"
 INNER
-env -i PATH=/usr/bin:/bin USER="${USER:-fixture}" HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/run" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_DATA_HOME="$tmp/data" LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=offscreen TMPROOT="$tmp" APP="$target/debug/bd-monitor" COMP="$comp_binary" CAPTURE="$target/debug/examples/private-capture" SCREENSHOT="$root/target/visual-smoke.png" timeout -k 2s 30s "$root/../baby-dragon/scripts/private-bus" bash "$tmp/check.sh" || { cat "$tmp"/{host,comp,app}.log;exit 1; }
+env -i PATH=/usr/bin:/bin USER=fixture HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/run" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_DATA_HOME="$tmp/data" LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=offscreen TMPROOT="$tmp" APP="$target/debug/bd-monitor" COMP="$comp_binary" CAPTURE="$target/debug/examples/private-capture" SCREENSHOT="$root/target/visual-smoke.png" timeout -k 2s 30s "$root/../baby-dragon/scripts/private-bus" bash "$tmp/check.sh" || { cat "$tmp"/{host,comp,app}.log;exit 1; }
