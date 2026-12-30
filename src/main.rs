@@ -62,7 +62,7 @@ fn main() {
     let done = passed.clone();
     application.run(move |cx: &mut App| {
         cx.on_window_closed(|cx, _| cx.quit()).detach();
-        bd_gui::start_theme_sync(cx, bd_gui::DesktopTheme::Vesper, None);
+        bd_gui::start_theme_sync(cx, bd_gui::DesktopTheme::Dark, None);
         let Ok(spec) = bd_gui::AppWindowSpec::standard("org.babydragon.monitor") else {
             cx.quit();
             return;
