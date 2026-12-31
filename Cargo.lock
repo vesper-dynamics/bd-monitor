@@ -571,11 +571,7 @@ dependencies = [
  "bd-search",
  "gpui",
  "gpui_platform",
- "image",
  "rustix",
- "tempfile",
- "wayland-client",
- "wayland-protocols-wlr",
 ]
 
 [[package]]
