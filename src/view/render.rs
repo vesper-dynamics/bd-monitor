@@ -116,7 +116,6 @@ impl Monitor {
         titlebar_shell()
             .child(brand)
             .when(!compact, |d| d.child(self.tabs(cx)))
-            .child(drag_spacer(client))
             .when(self.fixture || self.paused, |d| {
                 d.child(muted(if self.fixture { "Fixture" } else { "Paused" }))
             })
@@ -136,6 +135,7 @@ impl Monitor {
                     }),
                 ))
             })
+            .child(drag_spacer(client))
             .child(header_window_buttons(w, |_, w, _| w.remove_window()))
     }
     fn tabs(&self, cx: &mut Context<Self>) -> Div {
