@@ -1,9 +1,15 @@
 # Working on bd-monitor
 
-Read [architecture](docs/architecture.md) and [HANDOFF.md](HANDOFF.md).
-Keep interval math and OS adapters separate from GPUI. Missing counters,
-PID reuse, resets and partial coverage are explicit. Never read argv,
-environ, address details or user files. Do not signal actual user
-processes in tests. TERM must be reviewed, same-user and pidfd-bound;
-no escalation or forced kill. Run `./scripts/check` and private visual
-smoke. Commit with Agent and Requested-by trailers.
+Show live system and process use.
+
+Follow the [shared rules](../baby-dragon/AGENTS.md). [HANDOFF.md](HANDOFF.md) says what is true now.
+
+**Start in** [docs/architecture.md](docs/architecture.md).
+
+**Rules here**
+
+- Keep interval math and OS adapters separate from GPUI.
+- Missing counters, PID reuse, resets and partial coverage are explicit.
+- Never read argv, environ, address details or user files.
+- TERM is reviewed, same-user and pidfd-bound. No escalation or forced kill.
+- Tests signal only children they started.
