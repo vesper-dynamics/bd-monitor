@@ -1,6 +1,6 @@
 //! Native monitor, with explicit synthetic and aggregate-only test entry points.
 mod view;
-use gpui::{App, AppContext};
+use bd_gui::ui::{App, AppContext};
 use std::path::PathBuf;
 
 fn main() {
@@ -54,7 +54,7 @@ fn main() {
         }
     }
     let application = if headless {
-        gpui_platform::headless()
+        bd_gui::headless_application()
     } else {
         bd_gui::application()
     };
@@ -62,16 +62,13 @@ fn main() {
     let done = passed.clone();
     application.run(move |cx: &mut App| {
         cx.on_window_closed(|cx, _| cx.quit()).detach();
-        bd_gui::start_theme_sync(cx, bd_gui::DesktopTheme::Dark, None);
+        bd_gui::start_theme_sync(cx);
         let Ok(spec) = bd_gui::AppWindowSpec::standard("org.babydragon.monitor") else {
             cx.quit();
             return;
         };
         let mut options = spec.options(cx, None);
-        #[cfg(target_os = "linux")]
-        {
-            options.window_background = gpui::WindowBackgroundAppearance::Transparent;
-        }
+        bd_gui::apply_transparent_background(&mut options);
         let opening = cx.open_window(options, move |w, cx| {
             w.set_window_title("Baby Dragon Monitor");
             cx.new(|cx| view::Monitor::new(fixture, cx))

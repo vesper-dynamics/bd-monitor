@@ -2,12 +2,13 @@
 use super::{Monitor, Page, ProcessSort, memory_percent};
 use bd_gui::{
     ActionAvailability, ButtonVariant, Icon, Role, action_button, card, col, color, divider_h,
-    drag_spacer, header_window_buttons, icon_view, keyboard_group, progress_bar, resize_grips, row,
-    section_label, titlebar_shell,
-};
-use gpui::{
-    Bounds, Context, Div, IntoElement, PathBuilder, SharedString, Window, canvas, div, point,
-    prelude::*, px, size,
+    drag_spacer, header_window_buttons, icon_view, keyboard_group,
+    prelude::*,
+    progress_bar, resize_grips, row, section_label, titlebar_shell,
+    ui::{
+        Bounds, Context, Decorations, Div, IntoElement, MouseButton, PathBuilder, Render,
+        SharedString, Window, canvas, div, fill, point, px, size,
+    },
 };
 use std::collections::VecDeque;
 
@@ -40,10 +41,10 @@ fn chart(pts: Vec<Option<f64>>, role: Role, height: f32) -> impl IntoElement {
     canvas(
         |_, _, _| (),
         move |bounds, _, window, _| {
-            window.paint_quad(gpui::fill(bounds, color(Role::Raised).opacity(0.55)));
+            window.paint_quad(fill(bounds, color(Role::Raised).opacity(0.55)));
             for ratio in [0.25f32, 0.5, 0.75] {
                 let p = bounds.origin + point(px(0.), bounds.size.height * ratio);
-                window.paint_quad(gpui::fill(
+                window.paint_quad(fill(
                     Bounds::new(p, size(bounds.size.width, px(1.))),
                     color(Role::Border).opacity(0.45),
                 ));
@@ -92,7 +93,7 @@ fn metric(title: &str, value: String, history: &VecDeque<Option<f64>>, role: Rol
 }
 impl Monitor {
     fn chrome(&self, w: &Window, cx: &mut Context<Self>, compact: bool) -> Div {
-        let client = matches!(w.window_decorations(), gpui::Decorations::Client { .. });
+        let client = matches!(w.window_decorations(), Decorations::Client { .. });
         let brand = row()
             .gap_2()
             .h_full()
@@ -102,16 +103,14 @@ impl Monitor {
                 d.child("Monitor")
             })
             .when(client, |d| {
-                d.on_mouse_down(gpui::MouseButton::Left, |e, w, _| {
+                d.on_mouse_down(MouseButton::Left, |e, w, _| {
                     if e.click_count == 2 {
                         w.zoom_window()
                     } else {
                         w.start_window_move()
                     }
                 })
-                .on_mouse_down(gpui::MouseButton::Right, |e, w, _| {
-                    w.show_window_menu(e.position)
-                })
+                .on_mouse_down(MouseButton::Right, |e, w, _| w.show_window_menu(e.position))
             });
         titlebar_shell()
             .child(brand)
@@ -555,7 +554,7 @@ impl Monitor {
             cx.listener(|v,_,w,cx|v.cancel(w,cx)))
     }
 }
-impl gpui::Render for Monitor {
+impl Render for Monitor {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.modal.is_open() {
             return div()
@@ -585,7 +584,7 @@ impl gpui::Render for Monitor {
         };
         keyboard_group(div().relative())
             .when(
-                matches!(w.window_decorations(), gpui::Decorations::Client { .. })
+                matches!(w.window_decorations(), Decorations::Client { .. })
                     && !w.is_maximized()
                     && !w.is_fullscreen(),
                 |d| d.rounded_xl().overflow_hidden(),

@@ -1,11 +1,11 @@
 //! One asynchronous sampler, bounded graph histories and reviewed control intent.
 mod render;
+use bd_gui::ui::{AppContext, Context, Entity, ScrollStrategy, UniformListScrollHandle, Window};
 use bd_gui::{TextField, interaction::ModalScope};
 use bd_monitor::{
     sampler::{Sample, Sampler},
     terminate::TerminatePlan,
 };
-use gpui::{AppContext, Context, Entity, UniformListScrollHandle, Window};
 use std::{
     cmp::Ordering,
     collections::{BTreeMap, VecDeque},
@@ -85,7 +85,7 @@ impl Monitor {
         });
         cx.observe(&filter, |view, _, cx| {
             view.rebuild(cx);
-            view.scroll.scroll_to_item(0, gpui::ScrollStrategy::Top);
+            view.scroll.scroll_to_item(0, ScrollStrategy::Top);
             cx.notify()
         })
         .detach();
