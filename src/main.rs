@@ -1,6 +1,6 @@
 //! Native monitor, with explicit synthetic and aggregate-only test entry points.
 mod view;
-use bd_gui::ui::{App, AppContext};
+use bd_gui::ui::App;
 use std::path::PathBuf;
 
 fn main() {
@@ -53,44 +53,39 @@ fn main() {
             std::process::exit(2)
         }
     }
-    let application = if headless {
-        bd_gui::headless_application()
-    } else {
-        bd_gui::application()
-    };
     let passed = std::rc::Rc::new(std::cell::Cell::new(false));
     let done = passed.clone();
-    application.run(move |cx: &mut App| {
-        cx.on_window_closed(|cx, _| cx.quit()).detach();
-        bd_gui::start_theme_sync(cx);
-        let Ok(spec) = bd_gui::AppWindowSpec::standard("org.babydragon.monitor") else {
-            cx.quit();
-            return;
-        };
-        let mut options = spec.options(cx, None);
-        bd_gui::apply_transparent_background(&mut options);
-        let opening = cx.open_window(options, move |w, cx| {
-            w.set_window_title("Baby Dragon Monitor");
-            cx.new(|cx| view::Monitor::new(fixture, cx))
-        });
-        cx.spawn(async move |cx| match opening.await {
-            Ok(_) => {
-                cx.update(|cx| cx.activate(true));
-                if headless {
-                    cx.background_executor()
-                        .timer(std::time::Duration::from_millis(200))
-                        .await;
-                    done.set(true);
-                    cx.update(|cx| cx.quit())
+    bd_gui::runtime::RuntimeApp::new()
+        .headless(headless)
+        .run(move |cx: &mut App| {
+            let Ok(opening) = bd_gui::open_standard_window(
+                cx,
+                "org.babydragon.monitor",
+                "Baby Dragon Monitor",
+                true,
+                move |_, cx| view::Monitor::new(fixture, cx),
+            ) else {
+                cx.quit();
+                return;
+            };
+            cx.spawn(async move |cx| match opening.await {
+                Ok(_) => {
+                    cx.update(|cx| cx.activate(true));
+                    if headless {
+                        cx.background_executor()
+                            .timer(std::time::Duration::from_millis(200))
+                            .await;
+                        done.set(true);
+                        cx.update(|cx| cx.quit())
+                    }
                 }
-            }
-            Err(e) => {
-                eprintln!("Cannot open Monitor: {e}");
-                cx.update(|cx| cx.quit());
-            }
-        })
-        .detach();
-    });
+                Err(e) => {
+                    eprintln!("Cannot open Monitor: {e}");
+                    cx.update(|cx| cx.quit());
+                }
+            })
+            .detach();
+        });
     if headless && !passed.get() {
         std::process::exit(1)
     }
