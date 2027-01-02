@@ -1,7 +1,7 @@
 //! One asynchronous sampler, bounded graph histories and reviewed control intent.
 mod render;
 use bd_gui::ui::{AppContext, Context, Entity, ScrollStrategy, UniformListScrollHandle, Window};
-use bd_gui::{TextField, interaction::ModalScope};
+use bd_gui::{ModalScope, TextField};
 use bd_monitor::{
     sampler::{Sample, Sampler},
     terminate::TerminatePlan,
@@ -74,7 +74,7 @@ fn descending(a: Option<f64>, b: Option<f64>) -> Ordering {
 impl Monitor {
     pub fn new(fixture: Option<PathBuf>, cx: &mut Context<Self>) -> Self {
         let filter = cx.new(|cx| {
-            TextField::new(
+            TextField::try_new(
                 "Process filter",
                 "Filter by process name or PID…",
                 "",

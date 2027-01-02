@@ -56,18 +56,17 @@ fn main() {
     let passed = std::rc::Rc::new(std::cell::Cell::new(false));
     let done = passed.clone();
     bd_gui::runtime::RuntimeApp::new()
-        .headless(headless)
+        .with_headless(headless)
         .run(move |cx: &mut App| {
-            let Ok(opening) = bd_gui::open_standard_window(
-                cx,
-                "org.babydragon.monitor",
-                "Baby Dragon Monitor",
-                true,
-                move |_, cx| view::Monitor::new(fixture, cx),
-            ) else {
+            let Ok(spec) = bd_gui::AppWindowSpec::standard("org.babydragon.monitor") else {
                 cx.quit();
                 return;
             };
+            let spec = spec
+                .with_title("Baby Dragon Monitor")
+                .with_transparent(true);
+            let opening =
+                bd_gui::open_window(cx, &spec, move |_, cx| view::Monitor::new(fixture, cx));
             cx.spawn(async move |cx| match opening.await {
                 Ok(_) => {
                     cx.update(|cx| cx.activate(true));

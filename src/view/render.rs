@@ -6,8 +6,8 @@ use bd_gui::{
     prelude::*,
     progress_bar, resize_grips, row, section_label, titlebar_shell,
     ui::{
-        Bounds, Context, Decorations, Div, IntoElement, MouseButton, PathBuilder, Render,
-        SharedString, Window, canvas, div, fill, point, px, size,
+        Bounds, Context, Div, IntoElement, MouseButton, PathBuilder, Render, SharedString, Window,
+        canvas, div, fill, point, px, size,
     },
 };
 use std::collections::VecDeque;
@@ -93,7 +93,7 @@ fn metric(title: &str, value: String, history: &VecDeque<Option<f64>>, role: Rol
 }
 impl Monitor {
     fn chrome(&self, w: &Window, cx: &mut Context<Self>, compact: bool) -> Div {
-        let client = matches!(w.window_decorations(), Decorations::Client { .. });
+        let client = bd_gui::is_client_decorated(w);
         let brand = row()
             .gap_2()
             .h_full()
@@ -145,12 +145,20 @@ impl Monitor {
             ("Disk & Network", "io", Page::Io),
         ] {
             tabs = tabs.child(
-                bd_gui::button(id, name, self.page == p)
-                    .aria_selected(self.page == p)
-                    .on_click(cx.listener(move |v, _, _, cx| {
-                        v.page = p;
-                        cx.notify()
-                    })),
+                bd_gui::button(
+                    id,
+                    name,
+                    if self.page == p {
+                        bd_gui::ButtonVariant::Primary
+                    } else {
+                        bd_gui::ButtonVariant::Ghost
+                    },
+                )
+                .aria_selected(self.page == p)
+                .on_click(cx.listener(move |v, _, _, cx| {
+                    v.page = p;
+                    cx.notify()
+                })),
             );
         }
         tabs
@@ -342,7 +350,7 @@ impl Monitor {
     fn processes(&self, cx: &mut Context<Self>) -> Div {
         let host = cx.entity();
         let selected = self.selected;
-        let list = bd_gui::interaction::virtual_list(
+        let list = bd_gui::virtual_list(
             "process-list",
             self.visible.len(),
             &self.scroll,
@@ -584,9 +592,7 @@ impl Render for Monitor {
         };
         keyboard_group(div().relative())
             .when(
-                matches!(w.window_decorations(), Decorations::Client { .. })
-                    && !w.is_maximized()
-                    && !w.is_fullscreen(),
+                bd_gui::is_client_decorated(w) && !w.is_maximized() && !w.is_fullscreen(),
                 |d| d.rounded_xl().overflow_hidden(),
             )
             .size_full()
