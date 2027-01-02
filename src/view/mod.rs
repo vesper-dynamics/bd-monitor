@@ -191,7 +191,7 @@ impl Monitor {
         let q = match bd_search::Query::parse(self.filter.read(cx).text()) {
             Ok(q) => q,
             Err(e) => {
-                self.error = Some(e.into());
+                self.error = Some(e.to_string());
                 self.selected = None;
                 return;
             }
