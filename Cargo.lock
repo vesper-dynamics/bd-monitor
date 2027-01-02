@@ -530,7 +530,7 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "bd-cli"
-version = "0.5.0-dev"
+version = "0.5.0"
 dependencies = [
  "clap",
  "serde_json",
@@ -539,7 +539,7 @@ dependencies = [
 
 [[package]]
 name = "bd-fetch"
-version = "0.5.0-dev"
+version = "0.5.0"
 dependencies = [
  "bd-cli",
  "bd-theme",
@@ -551,7 +551,7 @@ dependencies = [
 
 [[package]]
 name = "bd-gui"
-version = "0.5.0-dev"
+version = "0.5.0"
 dependencies = [
  "accesskit",
  "bd-theme",
@@ -563,7 +563,7 @@ dependencies = [
 
 [[package]]
 name = "bd-monitor"
-version = "0.5.0-dev"
+version = "0.5.0"
 dependencies = [
  "bd-fetch",
  "bd-gui",
@@ -574,7 +574,7 @@ dependencies = [
 
 [[package]]
 name = "bd-process"
-version = "0.5.0-dev"
+version = "0.5.0"
 dependencies = [
  "bd-cli",
  "bd-search",
@@ -584,7 +584,7 @@ dependencies = [
 
 [[package]]
 name = "bd-search"
-version = "0.5.0-dev"
+version = "0.5.0"
 dependencies = [
  "nucleo-matcher",
  "regex",
@@ -593,7 +593,7 @@ dependencies = [
 
 [[package]]
 name = "bd-theme"
-version = "0.5.0-dev"
+version = "0.5.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -601,7 +601,7 @@ dependencies = [
 
 [[package]]
 name = "bd-ui"
-version = "0.5.0-dev"
+version = "0.5.0"
 
 [[package]]
 name = "bit-set"

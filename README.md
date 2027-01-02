@@ -6,7 +6,7 @@
 
 Part of [Baby Dragon](https://github.com/vesper-dynamics/baby-dragon), built in Rust using GPUI and shared suite components.
 
-**Status:** active development (0.5.0-dev). Read-only observation and reviewed process termination work; hardware coverage and performance validation continue.
+**Status:** active development (0.5.0). Read-only observation and reviewed process termination work; hardware coverage and performance validation continue.
 
 ![Baby Dragon Monitor overview with CPU history, per-core graphs, GPU utilization and memory figures](assets/screenshots/main.png)
 

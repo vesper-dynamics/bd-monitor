@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0-dev
+## 0.5.0
 
 - Expose the reviewed pidfd target as a read-only identity.
 
